@@ -13,41 +13,33 @@ def call(Map config = [:]) {
             passwordVariable: 'DOCKER_PASS'
         )
     ]) {
+        // 🚨 पूरा काम एक ही शेल स्क्रिप्ट में करें ताकि लॉगआउट बीच में न हो
         sh '''
             set -eu
-            echo "Validating Docker Hub username..."
+
+            echo "Validating Docker Hub username: ${DOCKER_USER}..."
             if [ -z "${DOCKER_USER}" ]; then
                 echo "ERROR: Docker Hub username is empty."
                 exit 1
             fi
 
-            echo "Logging in to Docker Hub as ${DOCKER_USER}..."
+            echo "Logging in to Docker Hub..."
             echo "${DOCKER_PASS}" | docker login -u "${DOCKER_USER}" --password-stdin
+            
+            # trap अब स्क्रिप्ट के सबसे आखिर में चलेगा, जब सारे पुश हो जाएंगे
             trap 'docker logout >/dev/null 2>&1 || true' EXIT
+            
+            for IMAGE_NAME in "3t-backend" "3t-frontend"; do
+                echo "Pushing ${IMAGE_NAME}:${IMAGE_TAG}..."
+                
+                docker tag ${IMAGE_NAME}:${IMAGE_TAG} "${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
+                docker push "${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
+                
+                docker tag ${IMAGE_NAME}:${IMAGE_TAG} "${DOCKER_USER}/${IMAGE_NAME}:latest"
+                docker push "${DOCKER_USER}/${IMAGE_NAME}:latest"
+            done
+            
+            echo "All Docker images pushed successfully."
         '''
-
-        // हर इमेज को टैग और पुश करें
-        images.each { img ->
-            def name = img.name
-            def tag = img.tag ?: 'latest'
-            
-            echo "Pushing Image: ${name}:${tag}..."
-            
-            // यहाँ हमने \${DOCKER_USER} लिखा है ताकि Groovy इसे बदले नहीं
-            sh """
-                set -e
-                
-                echo "Tagging \${DOCKER_USER}/${name}:${tag}..."
-                docker tag ${name}:${tag} "\${DOCKER_USER}/${name}:${tag}"
-                docker tag ${name}:${tag} "\${DOCKER_USER}/${name}:latest"
-                
-                echo "Pushing \${DOCKER_USER}/${name}:${tag}..."
-                docker push "\${DOCKER_USER}/${name}:${tag}"
-                
-                echo "Pushing \${DOCKER_USER}/${name}:latest..."
-                docker push "\${DOCKER_USER}/${name}:latest"
-            """
-        }
-        echo "All Docker images pushed successfully."
     }
 }
