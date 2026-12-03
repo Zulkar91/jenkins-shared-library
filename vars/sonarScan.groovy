@@ -1,7 +1,7 @@
 def call(Map config = [:]) {
     // 1. सिर्फ जरुरी चीजों के लिए डिफ़ॉल्ट सेट करें
     def scannerName = config.scannerName ?: 'SonarScanner'
-    def serverName  = config.sonarServer ?: 'SonarQube'
+    def serverName  = config.sonarServer ?: 'MySonarQube'
     def sources     = config.sources     ?: '.'
     
     // 2. प्रोजेक्ट की डिटेल्स यूजर से ही लें (अगर नहीं दी हैं तो Jenkins का डिफ़ॉल्ट इस्तेमाल होगा)
