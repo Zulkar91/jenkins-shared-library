@@ -23,12 +23,18 @@ def call(Map config = [:]) {
 
             echo "Cloning Helm GitOps repository..."
             rm -rf helm-repo
+            
+            # यहाँ हमने URL बनाया है: https://username:password@github.com/...
+            # इससे 'Port number' वाला एरर नहीं आएगा
+            git clone "https://\${GIT_USER}:\${GIT_PASS}@github.com/Zulkar91/three-tier-helm.git" helm-repo || \
             git clone "https://\${GIT_USER}:\${GIT_PASS}@github.com/Zulkar91/three-tier-helm.git" helm-repo
+            
             cd helm-repo
 
             echo "Updating Helm values in ${valuesFile}..."
         """
 
+        // Groovy के लूप से sed कमांड चलाएं
         imageTags.each { component, tag ->
             sh """
                 cd helm-repo
@@ -41,7 +47,7 @@ def call(Map config = [:]) {
             echo "Updated Helm values:"
             cat ${valuesFile}
 
-            git config user.email "\${GIT_USER}@users.noreply.github.com"
+            git config user.email "\${GIT_USER}"
             git config user.name "\${GIT_USER}"
 
             git add ${valuesFile}
